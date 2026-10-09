@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography.X509Certificates;
+using Spiffe.Cryptography;
 using Spiffe.Id;
 using Spiffe.Util;
 
@@ -11,6 +12,7 @@ namespace Spiffe.Svid.X509;
 /// </summary>
 public class X509Svid : IDisposable
 {
+    private readonly X509PrivateKeyLease? _providerOwnedKeyLease;
     private bool _disposed;
 
     /// <summary>
@@ -33,6 +35,22 @@ public class X509Svid : IDisposable
         Id = id;
         Certificates = certificates;
         Hint = hint;
+    }
+
+    /// <summary>
+    /// Creates an X.509-SVID whose private key remains owned by its provider.
+    /// </summary>
+    public X509Svid(SpiffeId id,
+                    X509Certificate2Collection certificates,
+                    string hint,
+                    X509PrivateKeyLease providerOwnedKeyLease)
+        : this(id, certificates, hint)
+    {
+        _providerOwnedKeyLease = providerOwnedKeyLease ?? throw new ArgumentNullException(nameof(providerOwnedKeyLease));
+        if (!ReferenceEquals(certificates[0], providerOwnedKeyLease.Certificate))
+        {
+            throw new ArgumentException("Provider-owned key lease must reference the leaf certificate", nameof(providerOwnedKeyLease));
+        }
     }
 
     /// <summary>
@@ -76,13 +94,17 @@ public class X509Svid : IDisposable
         if (disposing)
         {
             // Clean up persisted private keys on Windows
-            if (Certificates.Count > 0 && Certificates[0].HasPrivateKey)
+            if (_providerOwnedKeyLease is not null)
+            {
+                _providerOwnedKeyLease.Dispose();
+            }
+            else if (Certificates.Count > 0 && Certificates[0].HasPrivateKey)
             {
                 Crypto.DeletePrivateKey(Certificates[0]);
             }
 
             // Dispose all certificates
-            foreach (X509Certificate2 cert in Certificates)
+            foreach (X509Certificate2 cert in Certificates.Skip(_providerOwnedKeyLease is null ? 0 : 1))
             {
                 cert.Dispose();
             }

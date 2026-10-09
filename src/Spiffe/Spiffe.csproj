@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <Protobuf Include="..\Proto\workload.proto" GrpcServices="Client" />
+    <Protobuf Include="..\Proto\x509-key-backed-workload.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>

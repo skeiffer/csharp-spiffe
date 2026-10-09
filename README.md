@@ -60,6 +60,19 @@ The X509-SVIDs are presented by each peer and authenticated against the X.509
 bundles. Both sides continue to be updated with X509-SVIDs and X.509 bundles
 streamed from the Workload API (e.g. secret rotation).
 
+## Experimental provider-owned workload keys
+
+This fork adds an opt-in key-backed client and source alongside the standard
+Workload API. `WindowsCngKeyCapabilityResolver` opens a provider-owned CNG key
+reference; it does not import or export private-key bytes. Source updates require
+strictly increasing generations, and unsupported protocol or capability modes
+are rejected without falling back to standard private-key delivery.
+
+An optional reporter receives bounded watch progress under
+`spire.workloadkey.watch.v1`. Correlation headers are `x-spiffe-correlation-id`
+and `x-spiffe-request-id`. Reporting is inert when no reporter is supplied and
+does not include key references, certificate bodies or credentials.
+
 ## Examples
 
 The [samples](https://github.com/vurhanau/csharp-spiffe/tree/main/samples) directory contains examples for a variety of circumstances.
